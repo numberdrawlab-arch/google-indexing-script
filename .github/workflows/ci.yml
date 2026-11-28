@@ -1,26 +1,22 @@
-name: CI
+name: Run Google Indexing
 on:
   workflow_dispatch:
-  push:
+  schedule:
+    - cron: '0 2 * * *' # Runs automatically once a day at 2:00 AM UTC
 
 jobs:
-  build:
-    name: Build, lint, and test on Node ${{ matrix.node }} and ${{ matrix.os }}
-
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        node: ["18.x", "20.x"]
-        os: [ubuntu-latest]
+  index:
+    name: Index Site on Google
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Use Node ${{ matrix.node }}
+      - name: Use Node 20.x
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
+          node-version: "20.x"
           cache: "npm"
 
       - name: Install Dependencies
@@ -29,3 +25,8 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Create service account file
+        run: echo '${{ secrets.GIS_SERVICE_ACCOUNT }}' > service_account.json
+
+      - name: Run indexing script
+        run: node dist/index.js ${{ secrets.GIS_SITEMAP }} --path service_account.json
