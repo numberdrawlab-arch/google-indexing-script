@@ -29,7 +29,10 @@ jobs:
       - name: Create service account file
         env:
           GIS_SERVICE_ACCOUNT: ${{ secrets.GIS_SERVICE_ACCOUNT }}
-        run: printf '%s' "$GIS_SERVICE_ACCOUNT" > service_account.json
+        run: |
+          rm -f service_account.json
+          printf '%s' "$GIS_SERVICE_ACCOUNT" > service_account.json
+          node -e "const sa = JSON.parse(require('fs').readFileSync('service_account.json','utf8')); console.log('Active email:', sa.client_email, '| Project:', sa.project_id);"
 
       - name: Run indexing script
         run: node dist/cli.js ${{ secrets.GIS_SITEMAP }} --path service_account.json
