@@ -1,4 +1,5 @@
 name: Run Google Indexing
+
 on:
   workflow_dispatch:
   schedule:
@@ -26,7 +27,9 @@ jobs:
         run: npm run build
 
       - name: Create service account file
-        run: echo '${{ secrets.GIS_SERVICE_ACCOUNT }}' > service_account.json
+        env:
+          GIS_SERVICE_ACCOUNT: ${{ secrets.GIS_SERVICE_ACCOUNT }}
+        run: printf '%s' "$GIS_SERVICE_ACCOUNT" > service_account.json
 
       - name: Run indexing script
         run: node dist/cli.js ${{ secrets.GIS_SITEMAP }} --path service_account.json
