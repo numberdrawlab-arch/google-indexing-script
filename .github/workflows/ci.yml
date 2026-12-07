@@ -43,14 +43,13 @@ jobs:
       - name: Commit submitted URLs progress
         if: always()
         run: |
-          rm -f service_account.json
+          rm -rf service_account.json .cache
           if [ -f submitted_urls.txt ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add submitted_urls.txt
             if ! git diff --staged --quiet; then
               git commit -m "chore: update submitted_urls.txt progress"
-              git pull --rebase origin main
-              git push origin main
+              git push origin HEAD:main
             fi
           fi
