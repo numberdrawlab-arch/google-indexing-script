@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: '0 2 * * *' # Runs automatically once a day at 2:00 AM UTC
 
+permissions:
+  contents: write
+
 jobs:
   index:
     name: Index Site on Google
@@ -36,3 +39,18 @@ jobs:
 
       - name: Run indexing script
         run: node dist/cli.js ${{ secrets.GIS_SITEMAP }} --path service_account.json
+
+      - name: Commit submitted URLs progress
+        if: always()
+        run: |
+          rm -f service_account.json
+          if [ -f submitted_urls.txt ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add submitted_urls.txt
+            if ! git diff --staged --quiet; then
+              git commit -m "chore: update submitted_urls.txt progress"
+              git pull --rebase origin main
+              git push origin main
+            fi
+          fi
