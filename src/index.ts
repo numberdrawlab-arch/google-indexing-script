@@ -12,7 +12,7 @@ import {
 import { getSitemapPages } from "./shared/sitemap";
 import { Status } from "./shared/types";
 import { batch } from "./shared/utils";
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from "fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync, appendFileSync } from "fs";
 import path from "path";
 
 const CACHE_TIMEOUT = 1000 * 60 * 60 * 24 * 14; // 14 days
@@ -167,15 +167,36 @@ export const index = async (input: string = process.argv[2], options: IndexOptio
   }
   console.log(``);
 
+  const submittedUrlsPath = "submitted_urls.txt";
+  const submittedUrls = new Set<string>(
+    existsSync(submittedUrlsPath)
+      ? readFileSync(submittedUrlsPath, "utf8")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : []
+  );
+
+  console.log(`📋 Skipping ${submittedUrls.size} already-submitted URLs from ${submittedUrlsPath}.`);
+  console.log(``);
+
   for (const url of indexablePages) {
+    if (submittedUrls.has(url)) {
+      continue;
+    }
+
     console.log(`📄 Processing url: ${url}`);
     const status = await getPublishMetadata(accessToken, url, {
       retriesOnRateLimit: options.quota.rpmRetry ? QUOTA.rpm.retries : 0,
     });
     if (status === 404) {
       await requestIndexing(accessToken, url);
+      appendFileSync(submittedUrlsPath, `${url}\n`, "utf8");
+      submittedUrls.add(url);
       console.log("🚀 Indexing requested successfully. It may take a few days for Google to process it.");
     } else if (status < 400) {
+      appendFileSync(submittedUrlsPath, `${url}\n`, "utf8");
+      submittedUrls.add(url);
       console.log(`🕛 Indexing already requested previously. It may take a few days for Google to process it.`);
     }
     console.log(``);
