@@ -31,10 +31,21 @@ jobs:
       - name: Build project
         run: npm run build
 
-      - name: Decode service_account.json
-        run: echo "${{ secrets.SERVICE_ACCOUNT_JSON_BASE64 }}" | base64 -d > service_account.json
+      - name: Write service_account.json
+        env:
+          GIS_SERVICE_ACCOUNT: ${{ secrets.GIS_SERVICE_ACCOUNT }}
+          GIS_SITEMAP: ${{ secrets.GIS_SITEMAP }}
+        run: |
+          if [ -z "$GIS_SERVICE_ACCOUNT" ]; then
+            echo "GIS_SERVICE_ACCOUNT secret is empty"
+            exit 1
+          fi
+          printf '%s\n' "$GIS_SERVICE_ACCOUNT" > service_account.json
 
       - name: Run indexing script
+        env:
+          GIS_SERVICE_ACCOUNT: ${{ secrets.GIS_SERVICE_ACCOUNT }}
+          GIS_SITEMAP: ${{ secrets.GIS_SITEMAP }}
         run: npm run index -- numberdrawlab.com
 
       - name: Commit submitted URLs progress
