@@ -3,53 +3,48 @@ name: Run Google Indexing
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 2 * * *' # Runs automatically once a day at 2:00 AM UTC
+    - cron: '30 9 * * *' # Runs automatically once a day at 9:30 AM UTC (3:00 PM IST)
 
 permissions:
   contents: write
 
 jobs:
-  index:
+  index-site:
     name: Index Site on Google
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Use Node 20.x
         uses: actions/setup-node@v4
         with:
-          node-version: "20.x"
-          cache: "npm"
+          node-version: '20.x'
+          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Build
+      - name: Build project
         run: npm run build
 
-      - name: Create service account file
-        env:
-          GIS_SERVICE_ACCOUNT: ${{ secrets.GIS_SERVICE_ACCOUNT }}
-        run: |
-          rm -f service_account.json
-          printf '%s' "$GIS_SERVICE_ACCOUNT" > service_account.json
-          node -e "const sa = JSON.parse(require('fs').readFileSync('service_account.json','utf8')); console.log('Active email:', sa.client_email, '| Project:', sa.project_id);"
+      - name: Decode service_account.json
+        run: echo "${{ secrets.SERVICE_ACCOUNT_JSON_BASE64 }}" | base64 -d > service_account.json
 
       - name: Run indexing script
-        run: node dist/cli.js ${{ secrets.GIS_SITEMAP }} --path service_account.json
+        run: npm start
 
       - name: Commit submitted URLs progress
         if: always()
         run: |
-          rm -rf service_account.json .cache
-          if [ -f submitted_urls.txt ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add submitted_urls.txt
-            if ! git diff --staged --quiet; then
-              git commit -m "chore: update submitted_urls.txt progress"
-              git push origin HEAD:main
-            fi
+          rm -f service_account.json
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add submitted_urls.txt
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update submitted_urls.txt progress"
+            git push origin HEAD:main
           fi
