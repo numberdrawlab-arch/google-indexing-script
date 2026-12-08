@@ -35,7 +35,7 @@ jobs:
         run: echo "${{ secrets.SERVICE_ACCOUNT_JSON_BASE64 }}" | base64 -d > service_account.json
 
       - name: Run indexing script
-        run: npm run index
+        run: npm run index -- numberdrawlab.com
 
       - name: Commit submitted URLs progress
         if: always()
