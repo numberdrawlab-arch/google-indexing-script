@@ -3,7 +3,7 @@ name: Run Google Indexing
 on:
   workflow_dispatch:
   schedule:
-    - cron: '30 9 * * *' # Runs automatically once a day at 9:30 AM UTC (3:00 PM IST)
+    - cron: '30 21 * * *' # Runs automatically once a day at 9:30 PM UTC (3:00 AM IST)
 
 permissions:
   contents: write
